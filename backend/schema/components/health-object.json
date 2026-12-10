@@ -39,6 +39,11 @@
 					"type": "integer",
 					"minimum": 0,
 					"example": 1
+				},
+				"tag": {
+					"type": "string",
+					"description": "Build tag that follows the version number",
+					"example": "awolf.1"
 				}
 			}
 		}

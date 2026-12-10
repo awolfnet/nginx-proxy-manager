@@ -33,7 +33,9 @@ router.use(logRequest);
  * GET /api
  */
 router.get("/", async (_, res /*, next*/) => {
-	const version = pjson.version.split("-").shift().split(".");
+	const [release, ...tagParts] = pjson.version.split("-");
+	const version = release.split(".");
+	const tag = tagParts.join("-");
 	const setup = await isSetup();
 
 	res.status(200).send({
@@ -43,6 +45,8 @@ router.get("/", async (_, res /*, next*/) => {
 			major: Number.parseInt(version.shift(), 10),
 			minor: Number.parseInt(version.shift(), 10),
 			revision: Number.parseInt(version.shift(), 10),
+			// Pre-release / build tag, e.g. "awolf.1" for this fork's builds
+			...(tag ? { tag } : {}),
 		},
 	});
 });
