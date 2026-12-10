@@ -1,3 +1,129 @@
+# Nginx Proxy Manager（awolfnet 分支版）
+
+这是 [Nginx Proxy Manager](https://github.com/NginxProxyManager/nginx-proxy-manager) 的个人分支，基于上游 **v2.17.1**，
+当前版本 **v2.17.1-awolf.1**。主要解决一个问题：在有多个 IP 的服务器上用 `network_mode: host` 部署时，
+让 NPM 只在指定的 IP 上监听，把其他 IP 的同名端口（比如 443）留给别的程序。
+
+- Docker Hub 镜像：[`awolfnet/nginx-proxy-manager`](https://hub.docker.com/r/awolfnet/nginx-proxy-manager)
+- 标签：`2.17.1-awolf.1`、`latest`
+- 架构：`linux/amd64`、`linux/arm64`
+
+## 和上游版本的区别
+
+### 1. 用 `NPM_LISTEN_IPS` 只监听指定 IP
+
+设置环境变量 `NPM_LISTEN_IPS` 后，NPM 打开的所有端口都只绑定在列出的地址上，不再监听 `0.0.0.0` / `[::]`：
+
+| 监听项 | 端口 |
+| --- | --- |
+| 代理主机、重定向主机、404 主机 | 80，有证书时加 443 |
+| Stream（TCP/UDP 转发） | 各自配置的端口 |
+| 默认站点、证书申请用的临时站点 | 80 |
+| 镜像自带的兜底站点 | 80、443 |
+| 管理界面 | 81（或 `NPM_ADMIN_PORT` 指定的端口） |
+
+- 多个地址用逗号或空格分隔，支持 IPv4 和 IPv6，例如 `'10.0.0.1, 2001:db8::1'`。
+- 设置了 `DISABLE_IPV6` 时，列表里的 IPv6 地址会被忽略。
+- 列表里有不是 IP 的内容，或者没有可用地址时，容器直接拒绝启动，不会悄悄退回到监听全部地址。
+- 不设置这个变量时，行为和上游完全一样。
+
+### 2. 后端 API 只监听 127.0.0.1
+
+上游的后端 API（端口 3000）在所有地址上监听，用 host 网络时会直接暴露在每个 IP 上。
+设置了 `NPM_LISTEN_IPS` 后，它只监听 `127.0.0.1`。管理界面通过 nginx 转发访问 API，不受影响。
+
+### 3. 修改监听地址后自动更新已有配置
+
+更改 `NPM_LISTEN_IPS`（包括新加、修改、删除）后重建容器，已有的代理主机、Stream 等配置会在 nginx 启动前自动改写，
+不需要逐个打开保存。
+
+### 4. 版本号带分支标记
+
+登录页和页面底部显示 `v2.17.1-awolf.1`，一眼就能看出运行的是这个分支版本。健康检查接口 `/api` 的
+`version` 里多了一个 `tag` 字段（值为 `awolf.1`）。检查更新功能仍然和上游的 2.17.1 比较。
+
+### 5. 健康检查跟随监听地址
+
+设置了 `NPM_LISTEN_IPS` 时，容器内的 `check-health` 会改用列表里第一个 IPv4 地址访问管理界面。
+
+## 部署
+
+### 准备
+
+- 列出的 IP 必须在容器启动前已经配置在宿主机网卡上，否则 nginx 绑定会失败。
+- 其他程序要用同一端口时，也必须绑定到具体 IP（例如 `8.0.0.1:443`），不能绑 `0.0.0.0:443`，否则会和 NPM 冲突。
+- 如果在主机的高级配置或 `/data/nginx/custom` 里自己写了 `listen` 指令，请写成带 IP 的形式，例如 `listen 10.0.0.1:443 ssl;`。
+
+### docker-compose.yml 示例
+
+```yml
+services:
+  app:
+    image: 'awolfnet/nginx-proxy-manager:2.17.1-awolf.1'
+    restart: unless-stopped
+    # host 网络下由 NPM 自己控制监听地址，不需要 ports
+    network_mode: host
+    environment:
+      TZ: 'Asia/Shanghai'
+      # 只在这些 IP 上监听，多个用逗号或空格分隔
+      NPM_LISTEN_IPS: '10.0.0.1'
+      # 宿主机没有 IPv6 时打开
+      # DISABLE_IPV6: 'true'
+      # 管理界面端口，默认 81
+      # NPM_ADMIN_PORT: '81'
+    volumes:
+      - ./data:/data
+      - ./letsencrypt:/etc/letsencrypt
+```
+
+启动：
+
+```bash
+docker compose up -d
+```
+
+然后用浏览器打开 `http://10.0.0.1:81`，按页面提示创建管理员账号。
+
+### 从上游版本迁移
+
+把原来 compose 里的 `image:` 换成 `awolfnet/nginx-proxy-manager:2.17.1-awolf.1`，加上 `NPM_LISTEN_IPS`，
+然后执行 `docker compose up -d` 重建容器即可。`./data` 和 `./letsencrypt` 目录直接沿用，已有主机的配置会自动改成新的监听地址。
+
+### 验证监听地址
+
+```bash
+ss -ltnp | grep -E ':(80|81|443) '
+```
+
+应该只看到 `10.0.0.1:80`、`10.0.0.1:81`、`10.0.0.1:443`，不应出现 `0.0.0.0` 或 `[::]`。后端只会出现在 `127.0.0.1:3000`。
+
+### 不用 host 网络时
+
+如果用 Docker 默认的 bridge 网络，不需要设置 `NPM_LISTEN_IPS`，在端口映射里写上 IP 就行：
+
+```yml
+    ports:
+      - '10.0.0.1:80:80'
+      - '10.0.0.1:443:443'
+      - '10.0.0.1:81:81'
+```
+
+## 自己构建镜像
+
+```bash
+git clone -b claude/project-thread-c88pkr https://github.com/awolfnet/nginx-proxy-manager.git
+cd nginx-proxy-manager
+./scripts/ci/frontend-build
+docker build -f docker/Dockerfile \
+  --build-arg BUILD_VERSION=2.17.1-awolf.1 \
+  --build-arg BUILD_COMMIT=$(git log -1 --format=%h) \
+  -t awolfnet/nginx-proxy-manager:2.17.1-awolf.1 .
+```
+
+---
+
+以下是上游项目原有的说明。
+
 <p align="center">
 	<img src="https://nginxproxymanager.com/github.png">
 	<br><br>
