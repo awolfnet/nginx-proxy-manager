@@ -30,8 +30,11 @@ async function appStart() {
 				internalIpRanges.initTimer();
 			}
 
-			const server = app.listen(3000, () => {
-				logger.info(`Backend PID ${process.pid} listening on port 3000 ...`);
+			// nginx reaches the backend on 127.0.0.1. When NPM_LISTEN_IPS limits what nginx listens on,
+			// keep the backend off the other addresses too (they're reachable with host networking).
+			const host = process.env.NPM_LISTEN_IPS ? "127.0.0.1" : undefined;
+			const server = app.listen(3000, host, () => {
+				logger.info(`Backend PID ${process.pid} listening on ${host || "all addresses"} port 3000 ...`);
 
 				process.on("SIGTERM", () => {
 					logger.info(`PID ${process.pid} received SIGTERM`);

@@ -1,6 +1,20 @@
 #!/bin/bash
 
-OK=$(curl --silent "http://127.0.0.1:${NPM_ADMIN_PORT:-81}/api/" | jq --raw-output '.status')
+# The admin interface only listens on the NPM_LISTEN_IPS addresses when that is set
+HOST=127.0.0.1
+if [ -n "${NPM_LISTEN_IPS:-}" ]; then
+	for ADDR in ${NPM_LISTEN_IPS//,/ }; do
+		if [[ "$ADDR" != *:* ]]; then
+			HOST="$ADDR"
+			break
+		fi
+		if [ "$HOST" = '127.0.0.1' ]; then
+			HOST="[${ADDR}]"
+		fi
+	done
+fi
+
+OK=$(curl --silent "http://${HOST}:${NPM_ADMIN_PORT:-81}/api/" | jq --raw-output '.status')
 
 if [ "$OK" == "OK" ]; then
 	echo "OK"

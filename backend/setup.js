@@ -1,12 +1,17 @@
+import fs from "node:fs/promises";
+import internalNginx from "./internal/nginx.js";
 import { installPlugins } from "./lib/certbot.js";
 import utils from "./lib/utils.js";
 import { setup as logger } from "./logger.js";
 import authModel from "./models/auth.js";
 import certificateModel from "./models/certificate.js";
+import deadHostModel from "./models/dead_host.js";
+import proxyHostModel from "./models/proxy_host.js";
+import redirectionHostModel from "./models/redirection_host.js";
 import settingModel from "./models/setting.js";
+import streamModel from "./models/stream.js";
 import userModel from "./models/user.js";
 import userPermissionModel from "./models/user_permission.js";
-import fs from "node:fs/promises";
 
 export const isSetup = async () => {
 	const row = await userModel.query().select("id").where("is_deleted", 0).first();
@@ -149,4 +154,82 @@ const setupLogrotation = () => {
 	return runLogrotate();
 };
 
-export default () => setupDefaultUser().then(setupDefaultSettings).then(setupCertbotPlugins).then(setupLogrotation);
+const LISTEN_ADDRESSES_MARKER = "/data/nginx/.listen_addresses";
+
+/**
+ * Host configs are only written when a host is saved, so after `NPM_LISTEN_IPS` changes the
+ * existing configs would keep listening on the old addresses. Rewrite every live host config
+ * (and the default site) once whenever the effective list differs from the last one used.
+ *
+ * @returns {Promise}
+ */
+const setupListenAddresses = async () => {
+	const current = internalNginx.listenAddresses().join(" ");
+	let previous = "";
+	try {
+		previous = (await fs.readFile(LISTEN_ADDRESSES_MARKER, { encoding: "utf8" })).trim();
+	} catch {
+		// No marker yet: configs were written listening on all addresses
+	}
+
+	if (current === previous) {
+		return;
+	}
+
+	logger.info(`Listen addresses changed to "${current || "all"}", regenerating host configs`);
+
+	const hostTypes = {
+		proxy_host: proxyHostModel,
+		redirection_host: redirectionHostModel,
+		dead_host: deadHostModel,
+		stream: streamModel,
+	};
+
+	for (const [hostType, model] of Object.entries(hostTypes)) {
+		const rows = await model.query().where("is_deleted", 0).andWhere("enabled", 1);
+		for (const row of rows) {
+			// Only rewrite configs that are live, hosts that failed the nginx test stay offline
+			const filename = internalNginx.getConfigName(hostType, row.id);
+			const live = await fs.access(filename).then(
+				() => true,
+				() => false,
+			);
+			if (live) {
+				try {
+					await internalNginx.generateConfig(hostType, row);
+				} catch (err) {
+					logger.error(`Could not regenerate ${hostType} #${row.id}: ${err.message}`);
+				}
+			}
+		}
+	}
+
+	const defaultSite = await settingModel.query().where({ id: "default-site" }).first();
+	if (defaultSite) {
+		try {
+			await internalNginx.generateConfig("default", defaultSite);
+		} catch (err) {
+			logger.error(`Could not regenerate the default site: ${err.message}`);
+		}
+	}
+
+	try {
+		await internalNginx.reload();
+	} catch (err) {
+		// nginx may still be starting, it reads the new configs when it does
+		logger.warn(`Could not reload nginx after regenerating host configs: ${err.message}`);
+	}
+
+	try {
+		await fs.writeFile(LISTEN_ADDRESSES_MARKER, current, { encoding: "utf8" });
+	} catch (err) {
+		logger.warn(`Could not write ${LISTEN_ADDRESSES_MARKER}: ${err.message}`);
+	}
+};
+
+export default () =>
+	setupDefaultUser()
+		.then(setupDefaultSettings)
+		.then(setupCertbotPlugins)
+		.then(setupListenAddresses)
+		.then(setupLogrotation);

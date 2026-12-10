@@ -266,3 +266,25 @@ And you'll probably want to expose that port as well
 ```
 
 Then you'll be able to access admin UI at `http://localhost:8000`
+
+## Listening on specific IP addresses only
+
+By default nginx listens on all addresses of the container. When the container runs with
+`network_mode: host` on a server that has several IP addresses, you can limit every port NPM
+opens (proxy, redirection and 404 hosts, streams, the default site and the admin UI) to some
+of them:
+
+```yml
+    network_mode: host
+    environment:
+      NPM_LISTEN_IPS: '192.0.2.10, 2001:db8::10'
+```
+
+Addresses are separated by commas or spaces. IPv6 addresses are skipped when `DISABLE_IPV6` is
+set. The internal backend API (port 3000) then listens on `127.0.0.1` only. The container refuses
+to start if an entry is not an IP address. Existing host configs are
+rewritten on the next start whenever the list changes.
+
+The Docker health check calls the admin UI on the first IPv4 address in the list. If you use the
+default bridge network instead of host networking, you don't need this setting: publish the ports
+on the addresses you want instead, e.g. `- '192.0.2.10:80:80'`.

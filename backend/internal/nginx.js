@@ -4,7 +4,13 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import _ from "lodash";
 import errs from "../lib/error.js";
-import { assertAccessListRenderable, assertHostRenderable, isTokenSafe, unsafeValueError } from "../lib/nginx-values.js";
+import { parseListenAddresses } from "../lib/listen-addresses.js";
+import {
+	assertAccessListRenderable,
+	assertHostRenderable,
+	isTokenSafe,
+	unsafeValueError,
+} from "../lib/nginx-values.js";
 import utils from "../lib/utils.js";
 import { debug, nginx as logger } from "../logger.js";
 import accessListModel from "../models/access_list.js";
@@ -317,6 +323,7 @@ const internalNginx = {
 
 			// Set the IPv6 setting for the host
 			host.ipv6 = internalNginx.ipv6Enabled();
+			host.listen_addresses = internalNginx.listenAddresses();
 
 			locationsPromise
 				.then(() => {
@@ -424,6 +431,7 @@ const internalNginx = {
 			}
 
 			certificate.ipv6 = internalNginx.ipv6Enabled();
+			certificate.listen_addresses = internalNginx.listenAddresses();
 
 			renderEngine
 				.parseAndRender(template, certificate)
@@ -570,6 +578,21 @@ const internalNginx = {
 		}
 
 		return true;
+	},
+
+	/**
+	 * The addresses set in the `NPM_LISTEN_IPS` env var, ready to put in front of ":<port>" in a
+	 * listen directive (IPv6 in square brackets). IPv6 addresses are left out when IPv6 is
+	 * disabled. An empty list means listen on all addresses, which is the default.
+	 *
+	 * @returns {string[]}
+	 */
+	listenAddresses: () => {
+		const { addresses, invalid } = parseListenAddresses(process.env.NPM_LISTEN_IPS, internalNginx.ipv6Enabled());
+		for (const item of invalid) {
+			logger.warn(`NPM_LISTEN_IPS: ignoring "${item}", it is not an IP address`);
+		}
+		return addresses;
 	},
 };
 
