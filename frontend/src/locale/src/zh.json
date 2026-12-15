@@ -575,6 +575,24 @@
 	"settings.default-site.redirect": {
 		"defaultMessage": "重定向"
 	},
+	"settings.environment": {
+		"defaultMessage": "环境变量"
+	},
+	"settings.environment.description": {
+		"defaultMessage": "容器运行时获取到的环境变量。名称像密码、密钥、令牌的变量，值会被隐藏。"
+	},
+	"settings.environment.empty": {
+		"defaultMessage": "没有环境变量"
+	},
+	"settings.environment.masked": {
+		"defaultMessage": "已隐藏"
+	},
+	"settings.environment.name": {
+		"defaultMessage": "名称"
+	},
+	"settings.environment.value": {
+		"defaultMessage": "值"
+	},
 	"setup.preamble": {
 		"defaultMessage": "通过创建您的管理员账户开始使用。"
 	},

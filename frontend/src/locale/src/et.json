@@ -758,6 +758,24 @@
 	"settings.default-site.redirect": {
 		"defaultMessage": "Ümbersuunamine"
 	},
+	"settings.environment": {
+		"defaultMessage": "Keskkond"
+	},
+	"settings.environment.description": {
+		"defaultMessage": "Keskkonnamuutujad, millega konteiner töötab. Muutujate väärtused, mille nimi sarnaneb parooli, saladuse, tokeni või võtmega, on peidetud."
+	},
+	"settings.environment.empty": {
+		"defaultMessage": "Keskkonnamuutujaid pole"
+	},
+	"settings.environment.masked": {
+		"defaultMessage": "Peidetud"
+	},
+	"settings.environment.name": {
+		"defaultMessage": "Nimi"
+	},
+	"settings.environment.value": {
+		"defaultMessage": "Väärtus"
+	},
 	"setup.preamble": {
 		"defaultMessage": "Alustuseks loo endale administraatori konto."
 	},

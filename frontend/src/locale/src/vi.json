@@ -758,6 +758,24 @@
 	"settings.default-site.redirect": {
 		"defaultMessage": "Chuyển hướng"
 	},
+	"settings.environment": {
+		"defaultMessage": "Môi trường"
+	},
+	"settings.environment.description": {
+		"defaultMessage": "Các biến môi trường mà container đang chạy. Giá trị của các biến có tên giống mật khẩu, bí mật, token hoặc khóa sẽ bị ẩn."
+	},
+	"settings.environment.empty": {
+		"defaultMessage": "Không có biến môi trường"
+	},
+	"settings.environment.masked": {
+		"defaultMessage": "Đã ẩn"
+	},
+	"settings.environment.name": {
+		"defaultMessage": "Tên"
+	},
+	"settings.environment.value": {
+		"defaultMessage": "Giá trị"
+	},
 	"setup.preamble": {
 		"defaultMessage": "Bắt đầu bằng cách tạo tài khoản quản trị viên."
 	},

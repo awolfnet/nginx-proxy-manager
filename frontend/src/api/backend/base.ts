@@ -100,7 +100,10 @@ interface PostArgs {
 	preserveResponseKeys?: boolean;
 }
 
-export async function post({ url, params, data, noAuth, preserveResponseKeys }: PostArgs, abortController?: AbortController) {
+export async function post(
+	{ url, params, data, noAuth, preserveResponseKeys }: PostArgs,
+	abortController?: AbortController,
+) {
 	const apiUrl = buildUrl({ url, params });
 	const method = "POST";
 

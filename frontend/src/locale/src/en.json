@@ -758,6 +758,24 @@
 	"settings.default-site.redirect": {
 		"defaultMessage": "Redirect"
 	},
+	"settings.environment": {
+		"defaultMessage": "Environment"
+	},
+	"settings.environment.description": {
+		"defaultMessage": "Environment variables the container is running with. Values of variables whose name looks like a password, secret, token or key are hidden."
+	},
+	"settings.environment.empty": {
+		"defaultMessage": "No environment variables"
+	},
+	"settings.environment.masked": {
+		"defaultMessage": "Hidden"
+	},
+	"settings.environment.name": {
+		"defaultMessage": "Name"
+	},
+	"settings.environment.value": {
+		"defaultMessage": "Value"
+	},
 	"setup.preamble": {
 		"defaultMessage": "Get started by creating your admin account."
 	},

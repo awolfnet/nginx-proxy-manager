@@ -1,0 +1,31 @@
+{
+	"operationId": "getEnvironment",
+	"summary": "Get the container's environment variables",
+	"tags": ["environment"],
+	"security": [
+		{
+			"bearerAuth": ["admin"]
+		}
+	],
+	"responses": {
+		"200": {
+			"description": "200 response",
+			"content": {
+				"application/json": {
+					"examples": {
+						"default": {
+							"value": [
+								{ "name": "DB_SQLITE_FILE", "value": "/data/database.sqlite", "masked": false },
+								{ "name": "INITIAL_ADMIN_PASSWORD", "value": "******", "masked": true },
+								{ "name": "LISTEN_IPS", "value": "10.0.0.1", "masked": false }
+							]
+						}
+					},
+					"schema": {
+						"$ref": "../../components/environment-list.json"
+					}
+				}
+			}
+		}
+	}
+}

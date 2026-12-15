@@ -22,3 +22,4 @@ fi
 . /etc/s6-overlay/s6-rc.d/prepare/55-listen.sh
 . /etc/s6-overlay/s6-rc.d/prepare/60-secrets.sh
 . /etc/s6-overlay/s6-rc.d/prepare/90-banner.sh
+. /etc/s6-overlay/s6-rc.d/prepare/95-environment.sh

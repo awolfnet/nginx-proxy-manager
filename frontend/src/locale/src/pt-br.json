@@ -758,6 +758,24 @@
 	"settings.default-site.redirect": {
 		"defaultMessage": "Redirecionar"
 	},
+	"settings.environment": {
+		"defaultMessage": "Ambiente"
+	},
+	"settings.environment.description": {
+		"defaultMessage": "Variáveis de ambiente com que o contêiner está sendo executado. Os valores das variáveis cujo nome parece uma senha, segredo, token ou chave ficam ocultos."
+	},
+	"settings.environment.empty": {
+		"defaultMessage": "Nenhuma variável de ambiente"
+	},
+	"settings.environment.masked": {
+		"defaultMessage": "Oculto"
+	},
+	"settings.environment.name": {
+		"defaultMessage": "Nome"
+	},
+	"settings.environment.value": {
+		"defaultMessage": "Valor"
+	},
 	"setup.preamble": {
 		"defaultMessage": "Para começar, crie sua conta de administrador."
 	},

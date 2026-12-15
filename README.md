@@ -46,6 +46,19 @@
 
 设置了 `LISTEN_IPS` 时，容器内的 `check-health` 会改用列表里第一个 IPv4 地址访问管理界面。
 
+### 6. 启动日志显示监听地址和环境变量
+
+容器启动时日志里会输出：
+
+- `Listening on: 10.0.0.1`，或者没设 `LISTEN_IPS` 时输出 `Listening on all addresses (LISTEN_IPS is not set)`。
+- 容器拿到的所有环境变量，按名称排序。名称里带 `PASS`、`SECRET`、`TOKEN`、`KEY`、`PRIVATE`、`CREDENTIAL` 的变量值显示为 `******`；
+  `*__FILE` 这类指向 Docker secret 文件路径的变量照常显示。
+
+### 7. 设置页的「环境变量」标签
+
+Settings 页面左侧在 Default Site 上方新增「Environment / 环境变量」标签，列出后端进程运行时拿到的全部环境变量，
+打码规则和启动日志相同。只有管理员能看到（接口 `GET /api/environment`）。
+
 ## 部署
 
 ### 准备

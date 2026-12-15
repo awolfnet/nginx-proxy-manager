@@ -67,6 +67,12 @@ export interface LogSources {
 	hosts: Record<LogHostType, LogHostOption[]>;
 }
 
+export interface EnvironmentVariable {
+	name: string;
+	value: string;
+	masked: boolean;
+}
+
 export interface LogTail {
 	lines: string[];
 	size: number;

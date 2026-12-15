@@ -1,0 +1,26 @@
+{
+	"type": "array",
+	"description": "The container's environment variables, sorted by name",
+	"items": {
+		"type": "object",
+		"additionalProperties": false,
+		"required": ["name", "value", "masked"],
+		"properties": {
+			"name": {
+				"type": "string",
+				"description": "Variable name",
+				"example": "LISTEN_IPS"
+			},
+			"value": {
+				"type": "string",
+				"description": "Variable value, or ****** when masked",
+				"example": "10.0.0.1"
+			},
+			"masked": {
+				"type": "boolean",
+				"description": "Whether the value is hidden because the name looks like a secret",
+				"example": false
+			}
+		}
+	}
+}

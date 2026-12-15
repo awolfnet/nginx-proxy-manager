@@ -53,6 +53,10 @@
 			"description": "Endpoints related to Streams"
 		},
 		{
+			"name": "environment",
+			"description": "Endpoints for viewing the container's environment"
+		},
+		{
 			"name": "reports",
 			"description": "Endpoints for viewing reports"
 		},
@@ -284,6 +288,11 @@
 		"/schema": {
 			"get": {
 				"$ref": "./paths/schema/get.json"
+			}
+		},
+		"/environment": {
+			"get": {
+				"$ref": "./paths/environment/get.json"
 			}
 		},
 		"/settings": {
