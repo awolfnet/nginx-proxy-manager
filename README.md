@@ -1,11 +1,11 @@
 # Nginx Proxy Manager（awolfnet 分支版）
 
 这是 [Nginx Proxy Manager](https://github.com/NginxProxyManager/nginx-proxy-manager) 的个人分支，基于上游 **v2.17.1**，
-当前版本 **v2.17.1-awolf.1**。主要解决一个问题：在有多个 IP 的服务器上用 `network_mode: host` 部署时，
+当前版本 **v2.17.1-awolf.2**。主要解决一个问题：在有多个 IP 的服务器上用 `network_mode: host` 部署时，
 让 NPM 只在指定的 IP 上监听，把其他 IP 的同名端口（比如 443）留给别的程序。
 
 - Docker Hub 镜像：[`awolfnet/nginx-proxy-manager`](https://hub.docker.com/r/awolfnet/nginx-proxy-manager)
-- 标签：`2.17.1-awolf.1`、`latest`
+- 标签：`2.17.1-awolf.2`、`latest`
 - 架构：`linux/amd64`、`linux/arm64`
 
 ## 和上游版本的区别
@@ -40,8 +40,8 @@
 
 ### 4. 版本号带分支标记
 
-登录页和页面底部显示 `v2.17.1-awolf.1`，一眼就能看出运行的是这个分支版本。健康检查接口 `/api` 的
-`version` 里多了一个 `tag` 字段（值为 `awolf.1`）。检查更新功能仍然和上游的 2.17.1 比较。
+登录页和页面底部显示 `v2.17.1-awolf.2`，一眼就能看出运行的是这个分支版本。健康检查接口 `/api` 的
+`version` 里多了一个 `tag` 字段（值为 `awolf.2`）。检查更新功能仍然和上游的 2.17.1 比较。
 
 ### 5. 健康检查跟随监听地址
 
@@ -60,7 +60,7 @@
 ```yml
 services:
   app:
-    image: 'awolfnet/nginx-proxy-manager:2.17.1-awolf.1'
+    image: 'awolfnet/nginx-proxy-manager:2.17.1-awolf.2'
     restart: unless-stopped
     # host 网络下由 NPM 自己控制监听地址，不需要 ports
     network_mode: host
@@ -87,7 +87,7 @@ docker compose up -d
 
 ### 从上游版本迁移
 
-把原来 compose 里的 `image:` 换成 `awolfnet/nginx-proxy-manager:2.17.1-awolf.1`，加上 `LISTEN_IPS`，
+把原来 compose 里的 `image:` 换成 `awolfnet/nginx-proxy-manager:2.17.1-awolf.2`，加上 `LISTEN_IPS`，
 然后执行 `docker compose up -d` 重建容器即可。`./data` 和 `./letsencrypt` 目录直接沿用，已有主机的配置会自动改成新的监听地址。
 
 ### 验证监听地址
@@ -116,9 +116,9 @@ git clone -b claude/project-thread-c88pkr https://github.com/awolfnet/nginx-prox
 cd nginx-proxy-manager
 ./scripts/ci/frontend-build
 docker build -f docker/Dockerfile \
-  --build-arg BUILD_VERSION=2.17.1-awolf.1 \
+  --build-arg BUILD_VERSION=2.17.1-awolf.2 \
   --build-arg BUILD_COMMIT=$(git log -1 --format=%h) \
-  -t awolfnet/nginx-proxy-manager:2.17.1-awolf.1 .
+  -t awolfnet/nginx-proxy-manager:2.17.1-awolf.2 .
 ```
 
 ---
