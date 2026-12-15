@@ -1,5 +1,5 @@
 /**
- * NPM_LISTEN_IPS: generated configs listen only on the configured addresses when it is set,
+ * LISTEN_IPS: generated configs listen only on the configured addresses when it is set,
  * and on all addresses (as before) when it isn't.
  */
 import assert from "node:assert/strict";

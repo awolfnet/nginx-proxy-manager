@@ -581,16 +581,16 @@ const internalNginx = {
 	},
 
 	/**
-	 * The addresses set in the `NPM_LISTEN_IPS` env var, ready to put in front of ":<port>" in a
+	 * The addresses set in the `LISTEN_IPS` env var, ready to put in front of ":<port>" in a
 	 * listen directive (IPv6 in square brackets). IPv6 addresses are left out when IPv6 is
 	 * disabled. An empty list means listen on all addresses, which is the default.
 	 *
 	 * @returns {string[]}
 	 */
 	listenAddresses: () => {
-		const { addresses, invalid } = parseListenAddresses(process.env.NPM_LISTEN_IPS, internalNginx.ipv6Enabled());
+		const { addresses, invalid } = parseListenAddresses(process.env.LISTEN_IPS, internalNginx.ipv6Enabled());
 		for (const item of invalid) {
-			logger.warn(`NPM_LISTEN_IPS: ignoring "${item}", it is not an IP address`);
+			logger.warn(`LISTEN_IPS: ignoring "${item}", it is not an IP address`);
 		}
 		return addresses;
 	},

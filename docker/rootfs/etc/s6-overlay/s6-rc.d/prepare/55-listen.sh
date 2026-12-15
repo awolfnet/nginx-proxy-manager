@@ -1,7 +1,7 @@
 #!/command/with-contenv bash
 # shellcheck shell=bash
 
-# This command reads the `NPM_LISTEN_IPS` env var and makes nginx listen only on
+# This command reads the `LISTEN_IPS` env var and makes nginx listen only on
 # those addresses: the configs baked into the image (the fallback sites on 80/443
 # and the admin interface) and the host configs already in /data/nginx.
 #
@@ -12,33 +12,40 @@
 
 set -e
 
+# NPM_LISTEN_IPS is the old name of LISTEN_IPS, still read so existing setups keep working
+if [ -z "${LISTEN_IPS:-}" ] && [ -n "${NPM_LISTEN_IPS:-}" ]; then
+	echo "WARNING: NPM_LISTEN_IPS is deprecated, please rename it to LISTEN_IPS" >&2
+	LISTEN_IPS="$NPM_LISTEN_IPS"
+	printf '%s' "$LISTEN_IPS" > /var/run/s6/container_environment/LISTEN_IPS
+fi
+
 LISTEN_MARKER=/data/nginx/.listen_addresses
 LISTEN_PREVIOUS="$(cat "$LISTEN_MARKER" 2>/dev/null || true)"
 
-if [ -n "${NPM_LISTEN_IPS:-}" ] || [ -n "$LISTEN_PREVIOUS" ]; then
+if [ -n "${LISTEN_IPS:-}" ] || [ -n "$LISTEN_PREVIOUS" ]; then
 	log_info 'Listen addresses ...'
 
 	LISTEN_IPV4=()
 	LISTEN_IPV6=()
-	for ADDR in ${NPM_LISTEN_IPS//,/ }; do
+	for ADDR in ${LISTEN_IPS//,/ }; do
 		if [[ "$ADDR" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] \
 			&& [ "${BASH_REMATCH[1]}" -le 255 ] && [ "${BASH_REMATCH[2]}" -le 255 ] \
 			&& [ "${BASH_REMATCH[3]}" -le 255 ] && [ "${BASH_REMATCH[4]}" -le 255 ]; then
 			LISTEN_IPV4+=("$ADDR")
 		elif [[ "$ADDR" == *:* ]] && [[ "$ADDR" =~ ^[0-9A-Fa-f:.]+$ ]]; then
 			if [ "$(is_true "${DISABLE_IPV6:-}")" = '1' ]; then
-				echo "WARNING: NPM_LISTEN_IPS: ignoring ${ADDR}, IPv6 is disabled" >&2
+				echo "WARNING: LISTEN_IPS: ignoring ${ADDR}, IPv6 is disabled" >&2
 			else
 				LISTEN_IPV6+=("[${ADDR}]")
 			fi
 		else
-			log_fatal "NPM_LISTEN_IPS: ${ADDR} is not an IP address"
+			log_fatal "LISTEN_IPS: ${ADDR} is not an IP address"
 		fi
 	done
 
 	LISTEN_ADDRS=("${LISTEN_IPV4[@]}" "${LISTEN_IPV6[@]}")
-	if [ -n "${NPM_LISTEN_IPS:-}" ] && [ "${#LISTEN_ADDRS[@]}" -eq 0 ]; then
-		log_fatal "NPM_LISTEN_IPS is set but has no usable address"
+	if [ -n "${LISTEN_IPS:-}" ] && [ "${#LISTEN_ADDRS[@]}" -eq 0 ]; then
+		log_fatal "LISTEN_IPS is set but has no usable address"
 	fi
 
 	if [ "${#LISTEN_ADDRS[@]}" -gt 0 ]; then

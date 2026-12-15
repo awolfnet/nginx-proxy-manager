@@ -1,9 +1,10 @@
 #!/bin/bash
 
-# The admin interface only listens on the NPM_LISTEN_IPS addresses when that is set
+# The admin interface only listens on the LISTEN_IPS addresses when that is set
 HOST=127.0.0.1
-if [ -n "${NPM_LISTEN_IPS:-}" ]; then
-	for ADDR in ${NPM_LISTEN_IPS//,/ }; do
+LISTEN_IPS="${LISTEN_IPS:-${NPM_LISTEN_IPS:-}}"
+if [ -n "${LISTEN_IPS:-}" ]; then
+	for ADDR in ${LISTEN_IPS//,/ }; do
 		if [[ "$ADDR" != *:* ]]; then
 			HOST="$ADDR"
 			break

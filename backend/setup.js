@@ -157,7 +157,7 @@ const setupLogrotation = () => {
 const LISTEN_ADDRESSES_MARKER = "/data/nginx/.listen_addresses";
 
 /**
- * Host configs are only written when a host is saved, so after `NPM_LISTEN_IPS` changes the
+ * Host configs are only written when a host is saved, so after `LISTEN_IPS` changes the
  * existing configs would keep listening on the old addresses. Rewrite every live host config
  * (and the default site) once whenever the effective list differs from the last one used.
  *

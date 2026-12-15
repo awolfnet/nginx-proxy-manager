@@ -10,9 +10,9 @@
 
 ## 和上游版本的区别
 
-### 1. 用 `NPM_LISTEN_IPS` 只监听指定 IP
+### 1. 用 `LISTEN_IPS` 只监听指定 IP
 
-设置环境变量 `NPM_LISTEN_IPS` 后，NPM 打开的所有端口都只绑定在列出的地址上，不再监听 `0.0.0.0` / `[::]`：
+设置环境变量 `LISTEN_IPS` 后，NPM 打开的所有端口都只绑定在列出的地址上，不再监听 `0.0.0.0` / `[::]`：
 
 | 监听项 | 端口 |
 | --- | --- |
@@ -26,15 +26,16 @@
 - 设置了 `DISABLE_IPV6` 时，列表里的 IPv6 地址会被忽略。
 - 列表里有不是 IP 的内容，或者没有可用地址时，容器直接拒绝启动，不会悄悄退回到监听全部地址。
 - 不设置这个变量时，行为和上游完全一样。
+- 旧变量名 `NPM_LISTEN_IPS` 仍然有效（启动日志里会提示改名），两个都设置时以 `LISTEN_IPS` 为准。
 
 ### 2. 后端 API 只监听 127.0.0.1
 
 上游的后端 API（端口 3000）在所有地址上监听，用 host 网络时会直接暴露在每个 IP 上。
-设置了 `NPM_LISTEN_IPS` 后，它只监听 `127.0.0.1`。管理界面通过 nginx 转发访问 API，不受影响。
+设置了 `LISTEN_IPS` 后，它只监听 `127.0.0.1`。管理界面通过 nginx 转发访问 API，不受影响。
 
 ### 3. 修改监听地址后自动更新已有配置
 
-更改 `NPM_LISTEN_IPS`（包括新加、修改、删除）后重建容器，已有的代理主机、Stream 等配置会在 nginx 启动前自动改写，
+更改 `LISTEN_IPS`（包括新加、修改、删除）后重建容器，已有的代理主机、Stream 等配置会在 nginx 启动前自动改写，
 不需要逐个打开保存。
 
 ### 4. 版本号带分支标记
@@ -44,7 +45,7 @@
 
 ### 5. 健康检查跟随监听地址
 
-设置了 `NPM_LISTEN_IPS` 时，容器内的 `check-health` 会改用列表里第一个 IPv4 地址访问管理界面。
+设置了 `LISTEN_IPS` 时，容器内的 `check-health` 会改用列表里第一个 IPv4 地址访问管理界面。
 
 ## 部署
 
@@ -66,7 +67,7 @@ services:
     environment:
       TZ: 'Asia/Shanghai'
       # 只在这些 IP 上监听，多个用逗号或空格分隔
-      NPM_LISTEN_IPS: '10.0.0.1'
+      LISTEN_IPS: '10.0.0.1'
       # 宿主机没有 IPv6 时打开
       # DISABLE_IPV6: 'true'
       # 管理界面端口，默认 81
@@ -86,7 +87,7 @@ docker compose up -d
 
 ### 从上游版本迁移
 
-把原来 compose 里的 `image:` 换成 `awolfnet/nginx-proxy-manager:2.17.1-awolf.1`，加上 `NPM_LISTEN_IPS`，
+把原来 compose 里的 `image:` 换成 `awolfnet/nginx-proxy-manager:2.17.1-awolf.1`，加上 `LISTEN_IPS`，
 然后执行 `docker compose up -d` 重建容器即可。`./data` 和 `./letsencrypt` 目录直接沿用，已有主机的配置会自动改成新的监听地址。
 
 ### 验证监听地址
@@ -99,7 +100,7 @@ ss -ltnp | grep -E ':(80|81|443) '
 
 ### 不用 host 网络时
 
-如果用 Docker 默认的 bridge 网络，不需要设置 `NPM_LISTEN_IPS`，在端口映射里写上 IP 就行：
+如果用 Docker 默认的 bridge 网络，不需要设置 `LISTEN_IPS`，在端口映射里写上 IP 就行：
 
 ```yml
     ports:

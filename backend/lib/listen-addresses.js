@@ -1,7 +1,7 @@
 import net from "node:net";
 
 /**
- * Parses the `NPM_LISTEN_IPS` env var: IP addresses separated by commas and/or whitespace.
+ * Parses the `LISTEN_IPS` env var: IP addresses separated by commas and/or whitespace.
  *
  * The returned addresses are ready to put in front of ":<port>" in a listen directive, so IPv6
  * addresses are wrapped in square brackets. IPv6 addresses are left out when IPv6 is disabled.
