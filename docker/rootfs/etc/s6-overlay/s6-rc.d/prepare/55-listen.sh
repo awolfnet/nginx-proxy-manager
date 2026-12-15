@@ -46,6 +46,17 @@ else
 	echo "Listening on all addresses (LISTEN_IPS is not set)"
 fi
 
+# The backend renders host configs from /app/templates. A volume mounted there keeps the
+# templates of whatever version first filled it, and upgrading the image doesn't change them.
+TEMPLATES=/app/templates
+if is_mounted "$TEMPLATES"; then
+	echo "WARNING: ${TEMPLATES} is mounted from outside the image. Host configs are rendered from those" >&2
+	echo "         templates, not from this version's own, which can break hosts after an upgrade." >&2
+	if [ "${#LISTEN_ADDRS[@]}" -gt 0 ] && ! grep -q 'listen_addresses' "${TEMPLATES}/_listen.conf" 2>/dev/null; then
+		log_error "${TEMPLATES}/_listen.conf doesn't support LISTEN_IPS: new and edited hosts will listen on all addresses, and nginx will refuse to load them while it listens on ${LISTEN_ADDRS[*]}. Remove the mount on ${TEMPLATES}."
+	fi
+fi
+
 # Nothing to rewrite when the list is unset now and was unset last time
 if [ -n "${LISTEN_IPS:-}" ] || [ -n "$LISTEN_PREVIOUS" ]; then
 	if [ "${#LISTEN_ADDRS[@]}" -gt 0 ]; then
