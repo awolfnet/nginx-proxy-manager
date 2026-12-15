@@ -280,8 +280,6 @@ of them:
       LISTEN_IPS: '192.0.2.10, 2001:db8::10'
 ```
 
-The old name `NPM_LISTEN_IPS` still works, `LISTEN_IPS` wins when both are set.
-
 Addresses are separated by commas or spaces. IPv6 addresses are skipped when `DISABLE_IPV6` is
 set. The internal backend API (port 3000) then listens on `127.0.0.1` only. The container refuses
 to start if an entry is not an IP address. Existing host configs are

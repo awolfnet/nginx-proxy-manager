@@ -12,13 +12,6 @@
 
 set -e
 
-# NPM_LISTEN_IPS is the old name of LISTEN_IPS, still read so existing setups keep working
-if [ -z "${LISTEN_IPS:-}" ] && [ -n "${NPM_LISTEN_IPS:-}" ]; then
-	echo "WARNING: NPM_LISTEN_IPS is deprecated, please rename it to LISTEN_IPS" >&2
-	LISTEN_IPS="$NPM_LISTEN_IPS"
-	printf '%s' "$LISTEN_IPS" > /var/run/s6/container_environment/LISTEN_IPS
-fi
-
 LISTEN_MARKER=/data/nginx/.listen_addresses
 LISTEN_PREVIOUS="$(cat "$LISTEN_MARKER" 2>/dev/null || true)"
 
