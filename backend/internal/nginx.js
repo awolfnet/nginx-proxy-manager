@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import _ from "lodash";
 import errs from "../lib/error.js";
 import { parseListenAddresses } from "../lib/listen-addresses.js";
+import * as reloadCheck from "../lib/nginx-reload.js";
 import {
 	assertAccessListRenderable,
 	assertHostRenderable,
@@ -126,7 +127,20 @@ const internalNginx = {
 			.then(() => {
 				return internalNginx.reload();
 			})
-			.then(() => {
+			.then(async (result) => {
+				if (result?.ok !== false || !combined_meta.nginx_online) {
+					return combined_meta;
+				}
+				// nginx -t passed, but the running nginx refused the new config (e.g. bind() failed)
+				// and kept serving the old one. Report it like a failed test and take the config out,
+				// so it doesn't keep every later reload from applying.
+				combined_meta = _.assign({}, combined_meta, {
+					nginx_online: false,
+					nginx_err: `nginx could not load the new configuration:\n${result.errors.join("\n")}`,
+				});
+				await model.query().where("id", host.id).patch({ meta: combined_meta });
+				await internalNginx.renameConfigAsError(host_type, host);
+				await internalNginx.deleteConfig(host_type, host, false);
 				return combined_meta;
 			});
 	},
@@ -142,10 +156,24 @@ const internalNginx = {
 	/**
 	 * @returns {Promise}
 	 */
+	/**
+	 * Reload nginx and wait until it has applied the new config.
+	 *
+	 * `nginx -s reload` exits 0 as soon as the signal is sent, even when the master then refuses
+	 * the config and keeps the old one, so the result is checked separately.
+	 *
+	 * @returns {Promise<{ok: boolean|null, errors: string[]}>}  ok is null when it can't be told
+	 */
 	reload: () => {
-		return internalNginx.test().then(() => {
+		return internalNginx.test().then(async () => {
 			logger.info("Reloading Nginx");
-			return utils.execFile("/usr/sbin/nginx", ["-s", "reload"]);
+			const before = reloadCheck.snapshot();
+			await utils.execFile("/usr/sbin/nginx", ["-s", "reload"]);
+			const result = await reloadCheck.waitForReload(before);
+			if (result.ok === false) {
+				logger.error(`Nginx did not apply the new configuration:\n${result.errors.join("\n")}`);
+			}
+			return result;
 		});
 	},
 
